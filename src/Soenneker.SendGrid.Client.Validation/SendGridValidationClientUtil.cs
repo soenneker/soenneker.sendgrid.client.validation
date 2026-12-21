@@ -18,7 +18,7 @@ public sealed class SendGridValidationClientUtil : ISendGridValidationClientUtil
 
     private readonly string _cacheKey = $"{nameof(SendGridValidationClientUtil)}:{Guid.NewGuid():N}";
 
-    private const string _baseUrl = "https://api.sendgrid.com/";
+    private static readonly Uri _baseUrl = new("https://api.sendgrid.com/");
 
     public SendGridValidationClientUtil(IConfiguration configuration, IHttpClientCache httpClientCache)
     {
@@ -28,13 +28,13 @@ public sealed class SendGridValidationClientUtil : ISendGridValidationClientUtil
 
     public ValueTask<HttpClient> Get(CancellationToken cancellationToken = default)
     {
-        return _httpClientCache.Get(_cacheKey, (configuration: _configuration, baseUrl: _configuration["SendGrid:ValidationClientBaseUrl"] ?? _baseUrl), static state =>
+        return _httpClientCache.Get(_cacheKey, _configuration, static configuration =>
         {
-            var apiKey = state.configuration.GetStringStrict("SendGrid:ValidationApiKey");
+            var apiKey = configuration.GetStringStrict("SendGrid:ValidationApiKey");
 
             return new HttpClientOptions
             {
-                BaseAddress = new Uri(state.baseUrl),
+                BaseAddress = configuration["SendGrid:ValidationClientBaseUrl"] is { } url ? new Uri(url) : _baseUrl,
                 DefaultRequestHeaders = new System.Collections.Generic.Dictionary<string, string>
                 {
                     { "Authorization", $"Bearer {apiKey}" }
